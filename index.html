@@ -1,391 +1,127 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Adventure Game — Full 7 Questions (ARASAAC first, Pixabay fallback)</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Adventure Game</title>
   <style>
-    :root{--bg:#0f1320;--card:#161a2b;--ink:#e7ebff;--muted:#98a6d0;--accent:#7aa2ff}
-    *{box-sizing:border-box}
-    body{margin:0;font-family:Inter,Segoe UI,Roboto,Arial,sans-serif;background:linear-gradient(135deg,#0e1220,#15193a);color:var(--ink);min-height:100vh;display:flex;align-items:center;justify-content:center}
-    .app{width:min(1100px,96vw);padding:24px}
-    header{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
-    h1{font-size:clamp(18px,2.6vw,28px);margin:0}
-    .controls{display:flex;align-items:center;gap:12px}
-    .toggle{appearance:none;width:54px;height:30px;border-radius:999px;background:#262a4a;position:relative;cursor:pointer}
-    .toggle::after{content:"";position:absolute;inset:3px 24px 3px 3px;background:#fff;border-radius:999px;transition:all .18s}
-    .toggle:checked{background:#3fbf74}
-    .toggle:checked::after{inset:3px 3px 3px 24px}
-    .pill{font-size:12px;padding:6px 10px;border-radius:999px;background:#111528;color:var(--muted)}
-
-    .card{background:var(--card);padding:18px;border-radius:16px;border:1px solid rgba(255,255,255,0.03);box-shadow:0 8px 30px rgba(0,0,0,.45)}
-    .question{font-weight:700;font-size:clamp(16px,2.4vw,24px);margin:0 0 14px}
-    .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-    @media (max-width:760px){.grid{grid-template-columns:repeat(2,1fr)}}
-
-    .option{display:flex;flex-direction:column;gap:8px;background:#0f1428;border-radius:12px;padding:10px;border:1px solid #1e2748;cursor:pointer;transition:transform .08s ease,box-shadow .12s}
-    .option:hover{transform:translateY(-3px)}
-    .option.selected{outline:3px solid rgba(122,162,255,.12);border-color:var(--accent)}
-    .thumb{width:100%;height:120px;object-fit:cover;border-radius:8px;background:#0b0f20}
-    .label{font-weight:700;color:#dfe7ff}
-
-    .inputRow{display:flex;gap:8px;align-items:center}
-    input[type=text]{flex:1;padding:10px;border-radius:10px;border:1px solid #26365a;background:#0d1330;color:var(--ink);outline:none}
-
-    .footerBar{position:fixed;left:0;right:0;bottom:0;background:rgba(8,10,22,.92);backdrop-filter:blur(6px);border-top:1px solid rgba(255,255,255,0.02);display:flex;justify-content:space-between;align-items:center;padding:10px 16px}
-    .btn{padding:10px 14px;border-radius:10px;border:0;background:#22335a;color:var(--ink);font-weight:700;cursor:pointer}
-    .btn.next{background:linear-gradient(135deg,#5f89ff,#7aa2ff);color:#07102a}
-    .btn[disabled]{opacity:.45;cursor:not-allowed}
-
-    .summaryGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-    @media (max-width:760px){.summaryGrid{grid-template-columns:repeat(2,1fr)}}
-    .sumCard{background:#0f1630;padding:10px;border-radius:12px;border:1px solid #22305a}
-    .sumCard img{width:100%;height:84px;object-fit:cover;border-radius:8px}
-    .note{color:var(--muted);font-size:13px}
+    body { font-family: sans-serif; background: #f5f5f5; margin: 0; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; }
+    .container { max-width: 800px; width: 100%; background: white; padding: 20px; border-radius: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); text-align: center; }
+    .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 10px; margin-top: 20px; }
+    .option { border: 2px solid #ddd; border-radius: 12px; padding: 10px; cursor: pointer; background: #fafafa; transition: transform 0.2s; }
+    .option:hover { transform: scale(1.05); }
+    img { max-width: 80px; max-height: 80px; display: block; margin: 0 auto; }
+    .hidden { display: none; }
+    .progress { margin-top: 10px; font-size: 0.9em; color: #555; }
+    button { margin-top: 20px; padding: 10px 16px; border: none; border-radius: 8px; background: #4CAF50; color: white; cursor: pointer; }
+    button:hover { background: #45a049; }
+    .summary-img { max-width: 80px; max-height: 80px; margin: 5px; }
   </style>
 </head>
 <body>
-  <div class="app">
-    <header>
-      <h1>Build Your Adventure</h1>
-      <div class="controls">
-        <span class="pill">Sound</span>
-        <input id="soundToggle" type="checkbox" class="toggle" checked />
-      </div>
-    </header>
-
-    <div id="stage" class="card"></div>
+  <div class="container" id="game-container">
+    <!-- Dynamic Content -->
   </div>
 
-  <div class="footerBar">
-    <div class="pill" id="progress">Step 1 / 9</div>
-    <div style="display:flex;gap:8px;align-items:center">
-      <button id="backBtn" class="btn">Back</button>
-      <button id="nextBtn" class="btn next" disabled>Next</button>
-    </div>
-  </div>
+<script>
+const apiKeyPixabay = "49978957-7f3f3c500656460c1f5b4026f";
+let playerName = "";
+let currentQuestion = 0;
+const choices = [];
 
-  <script>
-    // ===== CONFIG =====
-    const PIXABAY_API_KEY = "49978957-7f3f3c500656460c1f5b4026f";
-    const ARASAAC_LANG = 'en';
-    const ARASAAC_SEARCH = (term) => `https://api.arasaac.org/api/pictograms/${ARASAAC_LANG}/search/${encodeURIComponent(term)}`;
-    const ARASAAC_IMG = (id) => `https://static.arasaac.org/pictograms/${id}/${id}_300.png`;
-    const PIXABAY_URL = (query) => `https://pixabay.com/api/?key=${PIXABAY_API_KEY}&q=${encodeURIComponent(query)}&image_type=photo&orientation=horizontal&per_page=5&safesearch=true`;
+const questions = [
+  { q: "What will you wear?", options: ["Armor", "Cape", "Cloak", "Crown", "Hat", "Hoodie", "Robe", "Suit", "Boots"] },
+  { q: "Choose your weapon", options: ["Sword", "Bow", "Spear", "Hammer", "Wand", "Dagger", "Axe", "Shield", "Staff"] },
+  { q: "Who will be your friend?", options: ["Dragon", "Wolf", "Fairy", "Wizard", "Knight", "Giant", "Robot", "Alien", "Ghost"] },
+  { q: "Who will be your enemy?", options: ["Witch", "Ogre", "Vampire", "Bandit", "Sorcerer", "Pirate", "Monster", "Troll", "Shadow"] },
+  { q: "What will be your great challenge?", options: ["Climb Mountain", "Cross River", "Solve Puzzle", "Fight Beast", "Escape Labyrinth", "Rescue Friend", "Steal Treasure", "Break Spell", "Save Kingdom"] },
+  { q: "Where will your adventure take place?", options: ["Forest", "Castle", "Desert", "Island", "City", "Cave", "Ocean", "Volcano", "Space"] },
+  { q: "Choose your favourite music", options: ["K-Pop", "Hip Hop", "R&B", "Pop", "Rock", "Reggae", "Afrobeat", "Jazz", "Classical"] }
+];
 
-    const FALLBACK_SVG = 'data:image/svg+xml;utf8,' + encodeURIComponent(`
-      <svg xmlns="http://www.w3.org/2000/svg" width="600" height="400" viewBox="0 0 600 400">
-        <rect width="600" height="400" fill="#0f1320"/>
-        <text x="300" y="210" font-size="36" text-anchor="middle" fill="#dfe7ff" font-family="Arial, Helvetica">Image</text>
-      </svg>
-    `);
+function speak(text) {
+  if (!window.speechSynthesis) return;
+  const utterance = new SpeechSynthesisUtterance(text);
+  window.speechSynthesis.speak(utterance);
+}
 
-    // ===== Levels =====
-    // Step 0: name entry. Steps 1-7: 7 questions. Step 8: summary
-    const levels = [
-      { id:'name', type:'name', title:"What's your name, adventurer?" },
-
-      { id:'wear', type:'arasaac-multi', title:'What will you wear on your adventure?', options:[
-        'Shiny Knight Armour','Pirate Outfit','Wizard Robe','Ninja Suit','Space Suit','Jungle Explorer Gear','Fancy Royal Clothes','Superhero Costume','Pajamas'
-      ]},
-
-      { id:'companion', type:'arasaac-multi', title:'What will be your trusty companion?', options:[
-        'Loyal Dog','Mischievous Cat','Fierce Dragon','Wise Owl','Cheeky Monkey','Brave Horse','Helpful Robot','Magical Unicorn','Giant Snail'
-      ]},
-
-      { id:'tool', type:'arasaac-multi', title:'What weapon or tool will you take?', options:[
-        'Magic Wand','Sword','Bow & Arrow','Shield','Laser Blaster','Slingshot','Net','Spell Book','Frying Pan'
-      ]},
-
-      { id:'enemy', type:'arasaac-multi', title:'Who will be your main enemy?', options:[
-        'Evil Wizard','Sneaky Thief','Ferocious Dragon','Giant Troll','Alien Overlord','Angry Pirate','Mad Scientist','Mischievous Ghost','Your own Evil Twin'
-      ]},
-
-      { id:'setting', type:'arasaac-multi', title:'What is the setting for your adventure?', options:[
-        'Haunted Castle','Deep Space','Dark Forest','Desert Wasteland','Underwater City','Volcano','Snowy Mountain','Secret Lab','Candy Land'
-      ]},
-
-      { id:'challenge', type:'arasaac-multi', title:'What is the great challenge you must overcome?', options:[
-        'Solve a Riddle','Cross a Raging River','Escape a Trap','Defeat a Monster','Sneak Past Guards','Build a Raft','Win a Dance Battle','Cook a Magical Feast','Race to the Finish'
-      ]},
-
-      { id:'reward', type:'arasaac-multi', title:'What is your reward at the end of the adventure?', options:[
-        'Treasure Chest','Golden Crown','Legendary Sword','Magic Potion','A Wish Granted','A Party with Friends','A Flying Pet','Your Own Castle','Eternal Glory'
-      ]}
-    ];
-
-    // store answers
-    const answers = []; // entries: {levelId, title, label, imageUrl}
-    let playerName = '';
-
-    // DOM refs
-    const stage = document.getElementById('stage');
-    const nextBtn = document.getElementById('nextBtn');
-    const backBtn = document.getElementById('backBtn');
-    const progress = document.getElementById('progress');
-    const soundToggle = document.getElementById('soundToggle');
-
-    let step = 0; // 0..levels.length => summary at step == levels.length
-    let soundOn = soundToggle.checked;
-    soundToggle.addEventListener('change', ()=>{ soundOn = soundToggle.checked; });
-
-    backBtn.addEventListener('click', ()=>{
-      if(step === 0) return;
-      // if going back from summary, remove nothing else
-      if(step <= levels.length){ answers.pop(); }
-      step -= 1;
-      renderStep();
-    });
-
-    nextBtn.addEventListener('click', ()=>{
-      if(step < levels.length){ step += 1; renderStep(); }
-      else if(step === levels.length){ step += 1; renderSummary(); }
-    });
-
-    function setProgress(){
-      const total = levels.length + 1; // +1 summary
-      const curr = Math.min(step + 1, total);
-      progress.textContent = `Step ${curr} / ${total}`;
-    }
-
-    // SPEECH
-    function speak(text){
-      if(!soundOn) return;
-      if(!text) return;
-      try{
-        window.speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(text);
-        u.lang = 'en-GB'; u.rate = 1; u.pitch = 1;
-        window.speechSynthesis.speak(u);
-      }catch(e){console.warn('Speech failed', e)}
-    }
-
-    // Tweak Pixabay query to get friendly, illustrative images when ARASAAC not available
-    function tweakQuery(label){
-      // map some special cases to better queries
-      const map = {
-        'Shiny Knight Armour':'knight armour illustration',
-        'Pirate Outfit':'pirate costume illustration',
-        'Wizard Robe':'wizard robe illustration',
-        'Ninja Suit':'ninja costume illustration',
-        'Space Suit':'astronaut suit illustration',
-        'Jungle Explorer Gear':'explorer outfit illustration',
-        'Fancy Royal Clothes':'royal clothes illustration',
-        'Superhero Costume':'superhero costume illustration',
-        'Pajamas':'pajamas illustration',
-
-        'Loyal Dog':'dog cartoon',
-        'Mischievous Cat':'cat cartoon',
-        'Fierce Dragon':'dragon illustration',
-        'Wise Owl':'owl cartoon',
-        'Cheeky Monkey':'monkey cartoon',
-        'Brave Horse':'horse cartoon',
-        'Helpful Robot':'cute robot illustration',
-        'Magical Unicorn':'unicorn illustration',
-        'Giant Snail':'snail cartoon',
-
-        'Magic Wand':'magic wand illustration',
-        'Sword':'sword illustration',
-        'Bow & Arrow':'bow and arrow illustration',
-        'Shield':'shield illustration',
-        'Laser Blaster':'laser gun illustration',
-        'Slingshot':'slingshot illustration',
-        'Net':'butterfly net illustration',
-        'Spell Book':'spell book illustration',
-        'Frying Pan':'frying pan cartoon',
-
-        'Evil Wizard':'evil wizard illustration',
-        'Sneaky Thief':'thief cartoon',
-        'Ferocious Dragon':'dragon illustration',
-        'Giant Troll':'troll illustration',
-        'Alien Overlord':'alien illustration',
-        'Angry Pirate':'angry pirate illustration',
-        'Mad Scientist':'mad scientist cartoon',
-        'Mischievous Ghost':'ghost cartoon',
-        'Your own Evil Twin':'evil twin character illustration',
-
-        'Haunted Castle':'haunted castle illustration',
-        'Deep Space':'space scene illustration',
-        'Dark Forest':'dark forest illustration',
-        'Desert Wasteland':'desert landscape illustration',
-        'Underwater City':'underwater city illustration',
-        'Volcano':'volcano illustration',
-        'Snowy Mountain':'snowy mountain illustration',
-        'Secret Lab':'secret laboratory illustration',
-        'Candy Land':'candyland illustration',
-
-        'Solve a Riddle':'riddle puzzle illustration',
-        'Cross a Raging River':'crossing river illustration',
-        'Escape a Trap':'escape trap illustration',
-        'Defeat a Monster':'monster battle illustration',
-        'Sneak Past Guards':'sneaking illustration',
-        'Build a Raft':'building a raft illustration',
-        'Win a Dance Battle':'dance battle illustration',
-        'Cook a Magical Feast':'cooking magic illustration',
-        'Race to the Finish':'race finish line illustration',
-
-        'Treasure Chest':'treasure chest illustration',
-        'Golden Crown':'golden crown illustration',
-        'Legendary Sword':'legendary sword illustration',
-        'Magic Potion':'magic potion illustration',
-        'A Wish Granted':'wish granted illustration',
-        'A Party with Friends':'party illustration',
-        'A Flying Pet':'flying bird pet illustration',
-        'Your Own Castle':'castle illustration',
-        'Eternal Glory':'trophy illustration'
-      };
-      return map[label] || (label + ' illustration');
-    }
-
-    async function fetchArasaacImage(label){
-      try{
-        const res = await fetch(ARASAAC_SEARCH(label));
-        const json = await res.json();
-        if(Array.isArray(json) && json.length){
-          const entry = json[0];
-          const id = entry._id || entry.id || entry.ID;
-          if(id) return ARASAAC_IMG(id);
-        }
-      }catch(e){ /* ignore */ }
-      return null;
-    }
-
-    async function fetchPixabayImage(query){
-      try{
-        const res = await fetch(PIXABAY_URL(query));
-        const json = await res.json();
-        if(json && json.hits && json.hits.length){
-          return json.hits[0].webformatURL || json.hits[0].previewURL;
-        }
-      }catch(e){ /* ignore */ }
-      return null;
-    }
-
-    // RENDERING
-    async function renderStep(){
-      setProgress();
-      nextBtn.disabled = true;
-
-      if(step > levels.length){ renderSummary(); return; }
-      const lvl = levels[step];
-
-      if(lvl.type === 'name'){
-        stage.innerHTML = `
-          <div class="question">${lvl.title}</div>
-          <div style="margin-top:8px" class="inputRow">
-            <input id="nameInput" type="text" placeholder="Type name here..." aria-label="Student name" />
-            <button id="startBtn" class="btn next">Start</button>
-          </div>
-          <p class="note">Your name will be used in the adventure and in the final summary.</p>
-        `;
-        document.getElementById('nameInput').focus();
-        document.getElementById('startBtn').addEventListener('click', ()=>{
-          const v = document.getElementById('nameInput').value.trim();
-          playerName = v || 'Adventurer';
-          // record a placeholder answer for name so indices align
-          answers[step] = { levelId: lvl.id, title: lvl.title, label: playerName, imageUrl: FALLBACK_SVG };
-          speak(`Welcome ${playerName}. Let's begin.`);
-          nextBtn.disabled = false;
-        });
-        // allow Enter key
-        document.getElementById('nameInput').addEventListener('keyup', (e)=>{ if(e.key === 'Enter'){ document.getElementById('startBtn').click(); } });
-        backBtn.disabled = true;
-        return;
-      }
-
-      // For ARASAAC-multi levels: attempt ARASAAC for each label, if missing use Pixabay (tweaked)
-      if(lvl.type === 'arasaac-multi'){
-        speak(lvl.title);
-        stage.innerHTML = `<div class="question">${lvl.title}</div><div class="grid" id="grid"></div>`;
-        const grid = document.getElementById('grid');
-
-        for(const label of lvl.options){
-          const button = document.createElement('button');
-          button.className = 'option';
-          button.innerHTML = `<img class="thumb" alt="${label}" src="${FALLBACK_SVG}" /><div class="label">${label}</div>`;
-          grid.appendChild(button);
-
-          // fetch images silently, ARASAAC first
-          (async ()=>{
-            let img = await fetchArasaacImage(label);
-            if(!img){
-              const q = tweakQuery(label);
-              img = await fetchPixabayImage(q);
-            }
-            if(!img) img = FALLBACK_SVG;
-            button.querySelector('img').src = img;
-
-            // click handler
-            button.addEventListener('click', ()=>{
-              // visual
-              document.querySelectorAll('.option').forEach(o=>o.classList.remove('selected'));
-              button.classList.add('selected');
-
-              // store answer
-              answers[step] = { levelId: lvl.id, title: lvl.title, label, imageUrl: img };
-
-              // speak label with player name briefly
-              const toSpeak = playerName ? `${playerName}, you chose ${label}` : `You chose ${label}`;
-              speak(toSpeak);
-
-              nextBtn.disabled = false;
+function fetchImage(query) {
+  return new Promise((resolve) => {
+    // Try ARASAAC first
+    fetch(`https://api.arasaac.org/api/pictograms/en/search/${encodeURIComponent(query)}`)
+      .then(res => res.json())
+      .then(data => {
+        if (data && data.length > 0) {
+          resolve(`https://static.arasaac.org/pictograms/${data[0]._id}/${data[0]._id}_500.png`);
+        } else {
+          // Pixabay fallback
+          fetch(`https://pixabay.com/api/?key=${apiKeyPixabay}&q=${encodeURIComponent(query)}&image_type=illustration&per_page=3`)
+            .then(res => res.json())
+            .then(pixData => {
+              if (pixData.hits && pixData.hits.length > 0) {
+                resolve(pixData.hits[0].webformatURL);
+              } else {
+                resolve("https://upload.wikimedia.org/wikipedia/commons/6/65/No-Image-Placeholder.svg");
+              }
             });
-
-          })();
         }
-        backBtn.disabled = (step === 0);
-        return;
-      }
+      }).catch(() => resolve("https://upload.wikimedia.org/wikipedia/commons/6/65/No-Image-Placeholder.svg"));
+  });
+}
 
-      // default fallback
-      stage.innerHTML = `<div class="question">${lvl.title}</div><p class="note">No renderer for this level type.</p>`;
-    }
+async function renderQuestion() {
+  const container = document.getElementById("game-container");
+  if (currentQuestion === 0) {
+    container.innerHTML = `
+      <h2>Welcome to your adventure!</h2>
+      <p>What's your name?</p>
+      <input type="text" id="nameInput" placeholder="Enter your name" />
+      <button onclick="startGame()">Start</button>
+    `;
+    return;
+  }
+  if (currentQuestion > questions.length) {
+    renderSummary();
+    return;
+  }
+  const qData = questions[currentQuestion - 1];
+  container.innerHTML = `<h2>${qData.q}</h2><div class="options" id="options"></div><div class="progress">Question ${currentQuestion} of ${questions.length}</div>`;
+  const optionsDiv = document.getElementById("options");
+  for (let opt of qData.options) {
+    const imgURL = await fetchImage(opt);
+    const div = document.createElement("div");
+    div.className = "option";
+    div.innerHTML = `<img src="${imgURL}" alt="${opt}"><span>${opt}</span>`;
+    div.onclick = () => {
+      choices.push({ question: qData.q, choice: opt, img: imgURL });
+      currentQuestion++;
+      renderQuestion();
+    };
+    optionsDiv.appendChild(div);
+  }
+}
 
-    function renderSummary(){
-      // build story
-      const chosen = answers.slice(1); // skip name entry at index 0
-      const labels = chosen.map(a=>a.label);
+function startGame() {
+  const nameField = document.getElementById("nameInput");
+  playerName = nameField.value || "Adventurer";
+  currentQuestion = 1;
+  renderQuestion();
+}
 
-      // friendly, lightly playful narrative
-      const name = playerName || 'Adventurer';
-      const story = `${name}, wearing your ${labels[0]}, you set off with ${labels[1]} and your trusty ${labels[2]}. In the ${labels[4]}, you faced the ${labels[3]} and overcame the challenge to ${labels[5]}. At the end, you claimed ${labels[6]}. Well done.`;
+function renderSummary() {
+  const container = document.getElementById("game-container");
+  let story = `${playerName}'s adventure began with ${choices[0].choice.toLowerCase()}, wielding a ${choices[1].choice.toLowerCase()}, travelling with a ${choices[2].choice.toLowerCase()} and facing a ${choices[3].choice.toLowerCase()}. They overcame ${choices[4].choice.toLowerCase()} in the ${choices[5].choice.toLowerCase()} while listening to ${choices[6].choice}.`;
+  container.innerHTML = `<h2>Your Adventure Story</h2><p>${story}</p><div>${choices.map(c => `<img class='summary-img' src='${c.img}' alt='${c.choice}'>`).join("")}</div><button onclick="restartGame()">Play Again</button>`;
+  speak(story);
+}
 
-      // render
-      const cards = chosen.map(a=>`
-        <div class="sumCard">
-          <img src="${a.imageUrl || FALLBACK_SVG}" alt="${a.label}" />
-          <div style="margin-top:8px;font-weight:700">${a.label}</div>
-          <div class="note">${a.title}</div>
-        </div>
-      `).join('');
+function restartGame() {
+  choices.length = 0;
+  currentQuestion = 0;
+  renderQuestion();
+}
 
-      stage.innerHTML = `
-        <div class="question">Adventure Summary for ${name}</div>
-        <div class="summaryGrid">${cards}</div>
-        <div style="margin-top:12px;display:flex;gap:8px;align-items:center">
-          <button id="readBtn" class="btn">🔊 Read Story</button>
-          <button id="restartBtn" class="btn">↻ Restart</button>
-        </div>
-        <p class="note" style="margin-top:10px">Narration is playful but neutral. Use the Sound toggle to mute.</p>
-      `;
-
-      document.getElementById('readBtn').addEventListener('click', ()=>speak(story));
-      document.getElementById('restartBtn').addEventListener('click', ()=>{
-        // reset
-        step = 0; answers.length = 0; playerName = '';
-        renderStep();
-      });
-
-      // auto-read once
-      speak(story);
-
-      nextBtn.disabled = true;
-      backBtn.disabled = false;
-      setProgress();
-    }
-
-    // initial render
-    renderStep();
-  </script>
+renderQuestion();
+</script>
 </body>
 </html>
